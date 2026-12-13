@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Anmeldung, eigene Konten und die Sperre der Verwaltung kommen aus dem gemeinsamen Baustein github.com/Dschonas04/baukasten (sso), nicht mehr als eigene Kopie.
 - Aussehen und Bedienung wie Nexora: Seitenleiste links (einklappen mit Strg+\, Breite ziehen), Grundton grau, weiß oder dunkel und Akzentfarbe im Kontomenü.
 - Anordnen per Ziehen oder Tastatur, Boards je Gruppe, Ping, Suche über alle Boards und in Diensten.
 - Widgets für Proxmox, Prometheus, Pi-hole, Home Assistant, Wetter und Kalender.
