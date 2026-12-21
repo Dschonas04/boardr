@@ -3,7 +3,7 @@ module boardr
 go 1.27.5
 
 require (
-	github.com/Dschonas04/baukasten v0.1.4
+	github.com/Dschonas04/baukasten v0.3.1
 	github.com/jackc/pgx/v5 v5.13.0
 	golang.org/x/net v0.65.0
 	modernc.org/sqlite v1.64.0
