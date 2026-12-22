@@ -1,13 +1,13 @@
-.gruppe h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 26px 0 10px; }
-.kacheln { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+.gruppe h2 { margin: 20px 0 8px; }
+.kacheln { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
 .kachel {
-  display: flex; align-items: center; gap: 13px; min-height: 78px; padding: 13px 30px 13px 14px; position: relative;
+  display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 30px 8px 10px; position: relative;
   background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); box-shadow: var(--schatten);
   text-decoration: none;
 }
 .kachel:hover { border-color: var(--rand2); background: var(--flaeche2); }
 .symbol {
-  flex: 0 0 44px; height: 44px; border-radius: 11px; display: grid; place-items: center;
+  flex: 0 0 44px; height: 44px; border-radius: var(--radius2); display: grid; place-items: center;
   background: var(--hover); font-weight: 700; font-size: 17px; overflow: hidden;
 }
 .symbol img { width: 30px; height: 30px; object-fit: contain; }
