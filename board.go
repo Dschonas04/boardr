@@ -2,10 +2,14 @@ package main
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Dschonas04/baukasten/web"
+	"github.com/jackc/pgx/v5"
 )
 
 type Board struct {
@@ -66,17 +70,14 @@ type navDaten struct {
 }
 
 func (a *App) boards(ctx context.Context) []Board {
-	rows, err := a.db.Query(ctx, `SELECT id::text, name, reihe, sichtbar_fuer FROM boards ORDER BY reihe, name`)
+	rows, _ := a.db.Query(ctx, `SELECT id::text, name, reihe, sichtbar_fuer FROM boards ORDER BY reihe, name`)
+	l, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (b Board, err error) {
+		err = z.Scan(&b.ID, &b.Name, &b.Reihe, &b.Fuer)
+		return b, err
+	})
 	if err != nil {
+		log.Printf("Boards: %v", err)
 		return nil
-	}
-	defer rows.Close()
-	var l []Board
-	for rows.Next() {
-		var b Board
-		if rows.Scan(&b.ID, &b.Name, &b.Reihe, &b.Fuer) == nil {
-			l = append(l, b)
-		}
 	}
 	return l
 }
@@ -220,10 +221,9 @@ func (a *App) zustandJSON(w http.ResponseWriter, r *http.Request) {
 		FROM zustand z JOIN kacheln k ON k.id = z.kachel JOIN gruppen g ON g.id = k.gruppe
 		WHERE g.board::text = ANY($1::text[])`, boardIDs(a.meineBoards(r)))
 	if err != nil {
-		alsJSON(w, 500, map[string]string{"fehler": "Datenbank"})
+		web.AlsJSON(w, 500, map[string]string{"fehler": "Datenbank"})
 		return
 	}
-	defer rows.Close()
 	type z struct {
 		OK      bool   `json:"ok"`
 		MS      int    `json:"ms"`
@@ -231,14 +231,14 @@ func (a *App) zustandJSON(w http.ResponseWriter, r *http.Request) {
 		Anteil  *int   `json:"anteil"`
 	}
 	raus := map[string]z{}
-	for rows.Next() {
-		var id string
-		var x z
-		if rows.Scan(&id, &x.OK, &x.MS, &x.Meldung, &x.Anteil) == nil {
-			raus[id] = x
-		}
+	var id string
+	var x z
+	_, err = pgx.ForEachRow(rows, []any{&id, &x.OK, &x.MS, &x.Meldung, &x.Anteil}, func() error { raus[id] = x; return nil })
+	if err != nil {
+		web.AlsJSON(w, 500, map[string]string{"fehler": "Datenbank"})
+		return
 	}
-	alsJSON(w, 200, raus)
+	web.AlsJSON(w, 200, raus)
 }
 
 // ---------- Verwalten ----------
@@ -276,12 +276,12 @@ func zahl(s string) int {
 }
 
 func (a *App) boardSpeichern(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	name := strings.TrimSpace(r.FormValue("name"))
 	if name == "" {
-		zurueck(w, r, "/verwalten", "Name fehlt")
+		web.Zurueck(w, r, "/verwalten", "Name fehlt")
 		return
 	}
 	var err error
@@ -291,30 +291,30 @@ func (a *App) boardSpeichern(w http.ResponseWriter, r *http.Request) {
 		_, err = a.db.Exec(r.Context(), `INSERT INTO boards (name, reihe, sichtbar_fuer) VALUES ($1, $2, $3)`, name, zahl(r.FormValue("reihe")), strings.Join(gruppenListe(r.FormValue("fuer")), ", "))
 	}
 	if err != nil {
-		zurueck(w, r, "/verwalten", "Fehler: "+err.Error())
+		web.Zurueck(w, r, "/verwalten", "Fehler: "+err.Error())
 		return
 	}
-	zurueck(w, r, "/verwalten", "Board gespeichert")
+	web.Zurueck(w, r, "/verwalten", "Board gespeichert")
 }
 
 func (a *App) boardLoeschen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	if _, err := a.db.Exec(r.Context(), `DELETE FROM boards WHERE id::text=$1`, r.PathValue("id")); err != nil {
-		zurueck(w, r, "/verwalten", "Board nicht gelöscht")
+		web.Zurueck(w, r, "/verwalten", "Board nicht gelöscht")
 		return
 	}
-	zurueck(w, r, "/verwalten", "Board gelöscht")
+	web.Zurueck(w, r, "/verwalten", "Board gelöscht")
 }
 
 func (a *App) gruppeSpeichern(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	name := strings.TrimSpace(r.FormValue("name"))
 	if name == "" {
-		zurueck(w, r, "/verwalten", "Name fehlt")
+		web.Zurueck(w, r, "/verwalten", "Name fehlt")
 		return
 	}
 	var err error
@@ -325,21 +325,21 @@ func (a *App) gruppeSpeichern(w http.ResponseWriter, r *http.Request) {
 			r.FormValue("board"), name, zahl(r.FormValue("reihe")))
 	}
 	if err != nil {
-		zurueck(w, r, "/verwalten", "Fehler: "+err.Error())
+		web.Zurueck(w, r, "/verwalten", "Fehler: "+err.Error())
 		return
 	}
-	zurueck(w, r, "/verwalten", "Gruppe gespeichert")
+	web.Zurueck(w, r, "/verwalten", "Gruppe gespeichert")
 }
 
 func (a *App) gruppeLoeschen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	if _, err := a.db.Exec(r.Context(), `DELETE FROM gruppen WHERE id::text=$1`, r.PathValue("id")); err != nil {
-		zurueck(w, r, "/verwalten", "Gruppe nicht gelöscht")
+		web.Zurueck(w, r, "/verwalten", "Gruppe nicht gelöscht")
 		return
 	}
-	zurueck(w, r, "/verwalten", "Gruppe gelöscht")
+	web.Zurueck(w, r, "/verwalten", "Gruppe gelöscht")
 }
 
 func (a *App) kachelFormular(w http.ResponseWriter, r *http.Request) {
@@ -377,22 +377,22 @@ func (a *App) kachelFormular(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) kachelSpeichern(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	titel := strings.TrimSpace(r.FormValue("titel"))
 	adresse := strings.TrimSpace(r.FormValue("adresse"))
 	if titel == "" || adresse == "" {
-		zurueck(w, r, "/verwalten", "Titel und Adresse sind Pflicht")
+		web.Zurueck(w, r, "/verwalten", "Titel und Adresse sind Pflicht")
 		return
 	}
 	if !strings.HasPrefix(adresse, "http://") && !strings.HasPrefix(adresse, "https://") {
-		zurueck(w, r, "/verwalten", "Die Adresse muss mit http:// oder https:// beginnen")
+		web.Zurueck(w, r, "/verwalten", "Die Adresse muss mit http:// oder https:// beginnen")
 		return
 	}
 	suche := strings.TrimSpace(r.FormValue("suche"))
 	if suche != "" && (!strings.Contains(suche, "{q}") || !webAdresse(strings.ReplaceAll(suche, "{q}", "x"))) {
-		zurueck(w, r, "/verwalten", "Die Suchadresse braucht http(s) und {q}")
+		web.Zurueck(w, r, "/verwalten", "Die Suchadresse braucht http(s) und {q}")
 		return
 	}
 	args := []any{r.FormValue("gruppe"), titel, adresse, strings.TrimSpace(r.FormValue("beschreibung")),
@@ -410,22 +410,22 @@ func (a *App) kachelSpeichern(w http.ResponseWriter, r *http.Request) {
 			VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9)`, args...)
 	}
 	if err != nil {
-		zurueck(w, r, "/verwalten", "Fehler: "+err.Error())
+		web.Zurueck(w, r, "/verwalten", "Fehler: "+err.Error())
 		return
 	}
 	a.anstossen()
-	zurueck(w, r, "/verwalten", "Kachel gespeichert")
+	web.Zurueck(w, r, "/verwalten", "Kachel gespeichert")
 }
 
 func (a *App) kachelLoeschen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	if _, err := a.db.Exec(r.Context(), `DELETE FROM kacheln WHERE id::text=$1`, r.PathValue("id")); err != nil {
-		zurueck(w, r, "/verwalten", "Kachel nicht gelöscht")
+		web.Zurueck(w, r, "/verwalten", "Kachel nicht gelöscht")
 		return
 	}
-	zurueck(w, r, "/verwalten", "Kachel gelöscht")
+	web.Zurueck(w, r, "/verwalten", "Kachel gelöscht")
 }
 
 // beispielAnlegen füllt eine leere Datenbank mit einem ersten Board.

@@ -18,6 +18,8 @@ import (
 	"time"
 
 	_ "modernc.org/sqlite" // Homarr-Dateien lesen, ohne cgo
+
+	"github.com/Dschonas04/baukasten/web"
 )
 
 // Übernahme aus Homarr: Boards, Abschnitte als Gruppen, App-Kacheln in ihrer
@@ -218,30 +220,30 @@ func (a *App) homarrHolen(w http.ResponseWriter, r *http.Request) {
 	const hier = "/verwalten/homarr"
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<20)
 	if err := r.ParseMultipartForm(8 << 20); err != nil {
-		zurueck(w, r, hier, "Datei zu groß (höchstens 64 MB)")
+		web.Zurueck(w, r, hier, "Datei zu groß (höchstens 64 MB)")
 		return
 	}
 	defer r.MultipartForm.RemoveAll()
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	f, _, err := r.FormFile("datei")
 	if err != nil {
-		zurueck(w, r, hier, "Keine Datei gewählt")
+		web.Zurueck(w, r, hier, "Keine Datei gewählt")
 		return
 	}
 	defer f.Close()
 	// Die Datei enthält Geheimnisse von Homarr: eigener Ordner, danach sofort weg.
 	ordner, err := os.MkdirTemp("", "boardr-homarr-")
 	if err != nil {
-		zurueck(w, r, hier, "Kein Platz zum Zwischenspeichern")
+		web.Zurueck(w, r, hier, "Kein Platz zum Zwischenspeichern")
 		return
 	}
 	defer os.RemoveAll(ordner)
 	pfad := filepath.Join(ordner, "db.sqlite")
 	z, err := os.OpenFile(pfad, os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
-		zurueck(w, r, hier, "Kein Platz zum Zwischenspeichern")
+		web.Zurueck(w, r, hier, "Kein Platz zum Zwischenspeichern")
 		return
 	}
 	_, err = io.Copy(z, f)
@@ -249,21 +251,21 @@ func (a *App) homarrHolen(w http.ResponseWriter, r *http.Request) {
 		err = e
 	}
 	if err != nil {
-		zurueck(w, r, hier, "Datei unvollständig")
+		web.Zurueck(w, r, hier, "Datei unvollständig")
 		return
 	}
 	boards, err := homarrLesen(r.Context(), pfad)
 	if err != nil {
 		log.Printf("homarr: %v", err)
-		zurueck(w, r, hier, "Das ist keine lesbare Homarr-Datenbank (Version 1)")
+		web.Zurueck(w, r, hier, "Das ist keine lesbare Homarr-Datenbank (Version 1)")
 		return
 	}
 	n, err := a.importSchreiben(r.Context(), boards)
 	if err != nil {
 		log.Printf("homarr: %v", err)
-		zurueck(w, r, hier, "Übernehmen ging nicht")
+		web.Zurueck(w, r, hier, "Übernehmen ging nicht")
 		return
 	}
 	a.anstossen()
-	zurueck(w, r, "/verwalten", fmt.Sprintf("%d Kacheln übernommen", n))
+	web.Zurueck(w, r, "/verwalten", fmt.Sprintf("%d Kacheln übernommen", n))
 }

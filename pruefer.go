@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Die Statusprüfung läuft im Hintergrund, jede Minute für alle Kacheln mit
@@ -60,23 +62,16 @@ func (a *App) pruefer(ctx context.Context) {
 }
 
 func (a *App) allePruefen(ctx context.Context) {
-	rows, err := a.db.Query(ctx, `SELECT id::text, adresse, pruef_adresse FROM kacheln WHERE pruefen`)
+	type ziel struct{ id, adresse string }
+	rows, _ := a.db.Query(ctx, `SELECT id::text, COALESCE(NULLIF(pruef_adresse, ''), adresse) FROM kacheln WHERE pruefen`)
+	l, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (z ziel, err error) {
+		err = row.Scan(&z.id, &z.adresse)
+		return z, err
+	})
 	if err != nil {
 		log.Printf("Prüfung: %v", err)
 		return
 	}
-	type ziel struct{ id, adresse string }
-	var l []ziel
-	for rows.Next() {
-		var id, adr, padr string
-		if rows.Scan(&id, &adr, &padr) == nil {
-			if padr != "" {
-				adr = padr
-			}
-			l = append(l, ziel{id, adr})
-		}
-	}
-	rows.Close()
 
 	var wg sync.WaitGroup
 	frei := make(chan struct{}, 16)

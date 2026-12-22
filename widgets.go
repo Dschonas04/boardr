@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Dschonas04/baukasten/web"
 )
 
 type Wert struct {
@@ -168,14 +170,14 @@ func (a *App) widgetsHolen(ctx context.Context) {
 func (a *App) widgetsJSON(w http.ResponseWriter, r *http.Request) {
 	l, err := a.widgetsVon(r.Context(), boardIDs(a.meineBoards(r)))
 	if err != nil {
-		alsJSON(w, http.StatusInternalServerError, map[string]string{"fehler": "Datenbank"})
+		web.AlsJSON(w, http.StatusInternalServerError, map[string]string{"fehler": "Datenbank"})
 		return
 	}
 	raus := map[string]WidgetStand{}
 	for _, x := range l {
 		raus[x.ID] = x.Stand
 	}
-	alsJSON(w, http.StatusOK, raus)
+	web.AlsJSON(w, http.StatusOK, raus)
 }
 
 func (a *App) widgetSeite(w http.ResponseWriter, r *http.Request) {
@@ -200,25 +202,25 @@ func (a *App) widgetSeite(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) widgetSpeichern(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	const hier = "/verwalten/widgets"
 	feld := func(n string) string { return strings.TrimSpace(r.FormValue(n)) }
 	art, titel, adresse, geheim := feld("art"), feld("titel"), strings.TrimRight(feld("adresse"), "/"), strings.ToUpper(feld("geheimnis"))
 	if !widgetArt(art) || titel == "" {
-		zurueck(w, r, hier, "Art und Titel gehören dazu")
+		web.Zurueck(w, r, hier, "Art und Titel gehören dazu")
 		return
 	}
 	if art == "wetter" {
 		adresse, geheim = "", ""
 	} else if u, err := url.Parse(adresse); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
-		zurueck(w, r, hier, "Die Adresse muss mit http:// oder https:// beginnen")
+		web.Zurueck(w, r, hier, "Die Adresse muss mit http:// oder https:// beginnen")
 		return
 	}
 	// Nur ein Name: wer hier ein Token hineinkopiert, speichert es nicht.
 	if geheim != "" && !geheimnisName.MatchString(geheim) {
-		zurueck(w, r, hier, "Beim Geheimnis steht nur der Name der Variable, nicht das Token")
+		web.Zurueck(w, r, hier, "Beim Geheimnis steht nur der Name der Variable, nicht das Token")
 		return
 	}
 	var err error
@@ -230,23 +232,23 @@ func (a *App) widgetSpeichern(w http.ResponseWriter, r *http.Request) {
 			feld("board"), art, titel, adresse, feld("abfrage"), geheim, zahl(feld("reihe")))
 	}
 	if err != nil {
-		zurueck(w, r, hier, "Nicht gespeichert")
+		web.Zurueck(w, r, hier, "Nicht gespeichert")
 		return
 	}
 	select {
 	case widgetAnstoss <- struct{}{}:
 	default:
 	}
-	zurueck(w, r, hier, "Widget gespeichert")
+	web.Zurueck(w, r, hier, "Widget gespeichert")
 }
 
 func (a *App) widgetLoeschen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	if _, err := a.db.Exec(r.Context(), `DELETE FROM widgets WHERE id::text=$1`, r.PathValue("id")); err != nil {
-		zurueck(w, r, "/verwalten/widgets", "Nicht gelöscht")
+		web.Zurueck(w, r, "/verwalten/widgets", "Nicht gelöscht")
 		return
 	}
-	zurueck(w, r, "/verwalten/widgets", "Widget gelöscht")
+	web.Zurueck(w, r, "/verwalten/widgets", "Widget gelöscht")
 }

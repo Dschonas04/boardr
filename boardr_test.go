@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Dschonas04/baukasten/sso"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -35,12 +36,12 @@ func TestSichtUndOrdnen(t *testing.T) {
 	}
 	const iss = "https://anbieter.example/realms/pruefung"
 	a := &App{db: db, v: ladeVorlagen(), admins: []string{"oidc:" + iss + "|chefin"},
-		sso: NeuesSSO("Boardr", filepath.Join(t.TempDir(), "sso.json"), "BOARDR_TEST_SSO_AUS")}
-	a.sso.TestKonfig(SSOKonfig{Aktiv: true, Aussteller: iss, ClientID: "app"})
+		sso: sso.NeuesSSO("Boardr", filepath.Join(t.TempDir(), "sso.json"), "BOARDR_TEST_SSO_AUS")}
+	a.sso.TestKonfig(sso.SSOKonfig{Aktiv: true, Aussteller: iss, ClientID: "app"})
 	token := strings.Repeat("a", 32)
 	ruf := func(sub string, gruppen []string, methode, pfad string, f url.Values) *httptest.ResponseRecorder {
 		k := httptest.NewRecorder()
-		a.sso.Setzen(k, httptest.NewRequest("GET", "/", nil), ssoKeks, ssoSitzung{SSONutzer: SSONutzer{Kennung: sub, Nutzer: sub, Gruppen: gruppen},
+		a.sso.Setzen(k, httptest.NewRequest("GET", "/", nil), sso.Keks, sso.Sitzung{SSONutzer: sso.SSONutzer{Kennung: sub, Nutzer: sub, Gruppen: gruppen},
 			Aussteller: iss, ClientID: "app", Bis: time.Now().Add(time.Hour).Unix()}, time.Hour)
 		r := httptest.NewRequest(methode, pfad, strings.NewReader(f.Encode()))
 		for _, c := range k.Result().Cookies() {

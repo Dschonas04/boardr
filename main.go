@@ -5,8 +5,11 @@ package main
 
 import (
 	"bytes"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"io"
+
+	"github.com/Dschonas04/baukasten/sso"
+	"github.com/Dschonas04/baukasten/web"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"context"
 	"errors"
@@ -21,10 +24,10 @@ import (
 type App struct {
 	staende widgetStaende
 	// verwaltung: Änderungen an Konten, Rollen und Anmeldung laufen nacheinander.
-	verwaltung Sperre
+	verwaltung sso.Sperre
 	admins     []string // Vorgabe des Betreibers
 	db         *pgxpool.Pool
-	sso        *SSO
+	sso        *sso.SSO
 	v          Vorlagen
 }
 
@@ -33,11 +36,11 @@ func main() {
 	defer stop()
 
 	a := &App{
-		db:  datenbank(ctx, umgebung("BOARDR_DB", "postgres://boardr:boardr@localhost:5432/boardr?sslmode=disable")),
-		sso: NeuesSSO("Boardr", umgebung("BOARDR_SSO_DATEI", "./einstellungen/sso.json"), "BOARDR_SSO_AUS"),
+		db:  datenbank(ctx, web.Umgebung("BOARDR_DB", "postgres://boardr:boardr@localhost:5432/boardr?sslmode=disable")),
+		sso: sso.NeuesSSO("Boardr", web.Umgebung("BOARDR_SSO_DATEI", "./einstellungen/sso.json"), "BOARDR_SSO_AUS"),
 		v:   ladeVorlagen(),
 	}
-	a.admins = adminListe(umgebung("BOARDR_ADMIN", ""))
+	a.admins = adminListe(web.Umgebung("BOARDR_ADMIN", ""))
 	a.sso.ErstesKonto = a.ersterAdmin
 	a.sso.KontoWeg = a.adminEntziehen
 	a.sso.Frei = []string{"/statisch/", "/healthz"}
@@ -47,7 +50,7 @@ func main() {
 	go a.pruefer(ctx)
 	go a.widgetLauf(ctx)
 
-	adresse := ":" + umgebung("BOARDR_PORT", "8390")
+	adresse := ":" + web.Umgebung("BOARDR_PORT", "8390")
 	srv := &http.Server{Addr: adresse, Handler: a.wege(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		log.Printf("Boardr %s lauscht auf %s", version, adresse)
@@ -63,10 +66,10 @@ func main() {
 
 func (a *App) wege() http.Handler {
 	m := http.NewServeMux()
-	m.HandleFunc("GET /healthz", gesund)
-	m.HandleFunc("GET /favicon.svg", logo)
-	m.HandleFunc("GET /favicon.ico", logo)
-	m.Handle("GET /statisch/", statisch())
+	m.HandleFunc("GET /healthz", web.Gesund)
+	m.HandleFunc("GET /favicon.svg", web.Logo(webDateien))
+	m.HandleFunc("GET /favicon.ico", web.Logo(webDateien))
+	m.Handle("GET /statisch/", web.Statisch(webDateien))
 	a.sso.Wege(m, a.angemeldet)
 
 	m.HandleFunc("GET /{$}", a.start)
@@ -87,7 +90,7 @@ func (a *App) wege() http.Handler {
 	m.HandleFunc("GET /verwalten/kachel/{id}", a.nurAdmin(a.kachelFormular))
 	m.HandleFunc("POST /verwalten/kachel", a.nurAdmin(a.kachelSpeichern))
 	m.HandleFunc("POST /verwalten/kachel/{id}/loeschen", a.nurAdmin(a.kachelLoeschen))
-	return sicherheitskopf(nurAngemeldet(a.sso, m))
+	return web.Sicherheitskopf(web.NurAngemeldet(a.sso, m))
 }
 
 func (a *App) angemeldet(h http.HandlerFunc) http.HandlerFunc {
@@ -108,7 +111,7 @@ func (a *App) angemeldet(h http.HandlerFunc) http.HandlerFunc {
 		return true
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !inhaltZuerst(w, r) {
+		if !web.InhaltZuerst(w, r) {
 			return
 		}
 		// Lesen und Testen ändern nichts und brauchen keine Sperre.
