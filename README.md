@@ -68,7 +68,13 @@ go test ./...
 BOARDR_TEST_DB=postgres://.../pruef_boardr go test ./...
 ```
 
-Go 1.27.4, PostgreSQL 17. Das Schema steht in `schema.sql`.
+Go 1.27, PostgreSQL 17. Das Schema steht in `schema.sql`.
+
+## Fertiges Image
+
+`ghcr.io/dschonas04/boardr` gibt es für amd64 und arm64, Tags `latest`, `0.1` und die
+volle Version. In `docker-compose.yml` steht dann `image: ghcr.io/dschonas04/boardr:0.1`
+statt `build: .`.
 
 ## Lizenz
 
