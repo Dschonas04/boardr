@@ -1,24 +1,30 @@
 {{define "inhalt"}}
-<h1>{{if .D.K.ID}}Kachel bearbeiten{{else}}Neue Kachel{{end}}</h1>
-<form method="post" action="/verwalten/kachel" class="karte" style="max-width:640px">
+<div class="leiste"><h1>{{if .D.K.ID}}Kachel bearbeiten{{else}}Neue Kachel{{end}}</h1></div>
+<form method="post" action="/verwalten/kachel" class="karte schmal">
+  <h2>Kachel</h2>
   <input type="hidden" name="token" value="{{.Token}}"><input type="hidden" name="id" value="{{.D.K.ID}}">
-  <label for="gruppe">Gruppe</label>
-  <select id="gruppe" name="gruppe">{{range .D.Gruppen}}<option value="{{.ID}}"{{if eq .ID $.D.K.Gruppe}} selected{{end}}>{{.Name}}</option>{{end}}</select>
-  <div class="feld-reihe">
-    <div><label for="titel">Titel</label><input type="text" id="titel" name="titel" value="{{.D.K.Titel}}" required></div>
-    <div><label for="reihe">Reihenfolge</label><input type="number" id="reihe" name="reihe" value="{{.D.K.Reihe}}"></div>
-  </div>
+  <label for="titel">Titel</label><input type="text" id="titel" name="titel" value="{{.D.K.Titel}}" required>
   <label for="adresse">Adresse</label>
   <input type="url" id="adresse" name="adresse" value="{{.D.K.Adresse}}" placeholder="https://10.0.2.7:8300" required>
   <label for="beschreibung">Beschreibung</label>
   <input type="text" id="beschreibung" name="beschreibung" value="{{.D.K.Beschreibung}}">
-  <label for="symbol">Symbol: Bildadresse oder ein Zeichen</label>
+  <label for="symbol">Symbol</label>
   <input type="text" id="symbol" name="symbol" value="{{.D.K.Symbol}}" placeholder="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/grafana.svg">
-  <label><input type="checkbox" name="pruefen" value="ja"{{if .D.K.Pruefen}} checked{{end}}> Erreichbarkeit prüfen</label>
-  <label for="pruef_adresse">Andere Adresse für die Prüfung (optional, auch tcp://host:port oder ping://host)</label>
+  <p class="feld-hilfe">Bildadresse oder ein Zeichen. Leer: der erste Buchstabe des Titels.</p>
+  <div class="feld-reihe">
+    <div><label for="gruppe">Gruppe</label>
+    <select id="gruppe" name="gruppe">{{range .D.Gruppen}}<option value="{{.ID}}"{{if eq .ID $.D.K.Gruppe}} selected{{end}}>{{.Name}}</option>{{end}}</select></div>
+    <div><label for="reihe">Reihenfolge</label><input type="number" id="reihe" name="reihe" value="{{.D.K.Reihe}}"></div>
+  </div>
+  <h2>Prüfung</h2>
+  <label class="schalter"><input type="checkbox" role="switch" name="pruefen" value="ja"{{if .D.K.Pruefen}} checked{{end}}> Erreichbarkeit prüfen</label>
+  <label for="pruef_adresse">Andere Adresse für die Prüfung</label>
   <input type="text" id="pruef_adresse" name="pruef_adresse" value="{{.D.K.PruefAdresse}}">
-  <label for="suche">Suche im Dienst (optional, {q} steht für den Suchtext)</label>
+  <p class="feld-hilfe">Optional, auch <span class="code">tcp://host:port</span> oder <span class="code">ping://host</span>.</p>
+  <h2>Suche</h2>
+  <label for="suche">Suchadresse des Dienstes</label>
   <input type="text" id="suche" name="suche" value="{{.D.K.Suche}}" placeholder="https://host/suche?q={q}">
-  <div class="leiste" style="margin-top:16px"><button class="primaer">Speichern</button><a class="knopf" href="/verwalten">Abbrechen</a></div>
+  <p class="feld-hilfe">Optional, <span class="code">{q}</span> steht für den Suchtext.</p>
+  <div class="knopfgruppe knopfzeile"><button class="primaer">Speichern</button><a class="knopf" href="/verwalten">Abbrechen</a></div>
 </form>
 {{end}}

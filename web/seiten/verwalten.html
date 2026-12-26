@@ -1,61 +1,80 @@
 {{define "inhalt"}}
-<div class="leiste"><h1>Verwalten</h1><a class="knopf" href="/verwalten/widgets">Widgets</a><a class="knopf" href="/verwalten/homarr">Aus Homarr</a><a class="knopf" href="/sso/konten">Konten</a></div>
+<div class="leiste"><h1>Verwalten</h1><a class="knopf" href="/sso/konten">Konten</a></div>
+{{template "verwalten-reiter" "boards"}}
 {{$t := .Token}}
 {{range .D.Liste}}
-<div class="karte" style="margin-bottom:16px">
-  <form method="post" action="/verwalten/board" class="leiste" style="margin-bottom:8px">
-    <input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="id" value="{{.ID}}">
-    <input type="text" name="name" value="{{.Name}}" style="max-width:260px;font-weight:600" aria-label="Name des Boards">
-    <input type="number" name="reihe" value="{{.Reihe}}" style="width:80px" title="Reihenfolge" aria-label="Reihenfolge">
-    <input type="text" name="fuer" value="{{.Fuer}}" style="max-width:230px" placeholder="sichtbar für: alle" title="Gruppen mit Komma, leer: alle" aria-label="Sichtbar für Gruppen">
-    <button>Speichern</button>
-    <a class="knopf" href="/b/{{.ID}}">Ansehen</a>
-  </form>
-  <form method="post" action="/verwalten/board/{{.ID}}/loeschen" class="inline" data-frage="Board mit allen Gruppen und Kacheln löschen?">
-    <input type="hidden" name="token" value="{{$t}}"><button class="gefahr klein">Board löschen</button>
-  </form>
+<section class="karte board">
+  <div class="leiste">
+    <h2>{{.Name}}</h2><span class="muted klein sicht">{{if .Fuer}}sichtbar für {{.Fuer}}{{else}}sichtbar für alle{{end}}</span>
+    <a class="knopf klein" href="/b/{{.ID}}">Ansehen</a>
+    <details class="bearbeiten"><summary class="knopf klein">Bearbeiten</summary>
+      <form method="post" action="/verwalten/board">
+        <input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="id" value="{{.ID}}">
+        <label for="name-{{.ID}}">Name</label><input type="text" id="name-{{.ID}}" name="name" value="{{.Name}}" required>
+        <div class="feld-reihe">
+          <div><label for="fuer-{{.ID}}">Sichtbar für</label><input type="text" id="fuer-{{.ID}}" name="fuer" value="{{.Fuer}}" placeholder="alle"><p class="feld-hilfe">Gruppen mit Komma, leer: alle.</p></div>
+          <div><label for="reihe-{{.ID}}">Reihenfolge</label><input type="number" id="reihe-{{.ID}}" name="reihe" value="{{.Reihe}}"></div>
+        </div>
+        <button>Speichern</button>
+      </form>
+      <form method="post" action="/verwalten/board/{{.ID}}/loeschen" data-frage="Board mit allen Gruppen und Kacheln löschen?">
+        <input type="hidden" name="token" value="{{$t}}"><button class="leise gefahr klein">Board löschen</button>
+      </form>
+    </details>
+  </div>
   {{range .Gruppen}}
-  <h3>
-    <form method="post" action="/verwalten/gruppe" class="leiste" style="margin:0">
-      <input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="id" value="{{.ID}}">
-      <input type="text" name="name" value="{{.Name}}" style="max-width:220px" aria-label="Name der Gruppe">
-      <input type="number" name="reihe" value="{{.Reihe}}" style="width:80px" title="Reihenfolge" aria-label="Reihenfolge">
-      <button>Speichern</button>
-      <a class="knopf" href="/verwalten/kachel/neu?gruppe={{.ID}}">+ Kachel</a>
-    </form>
-  </h3>
+  <div class="leiste gruppenkopf">
+    <h3>{{.Name}}</h3>
+    <a class="knopf klein leise" href="/verwalten/kachel/neu?gruppe={{.ID}}">{{symbol "plus"}}Kachel</a>
+    <details class="bearbeiten"><summary class="knopf klein leise">Bearbeiten</summary>
+      <form method="post" action="/verwalten/gruppe">
+        <input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="id" value="{{.ID}}">
+        <div class="feld-reihe">
+          <div><label for="name-{{.ID}}">Name der Gruppe</label><input type="text" id="name-{{.ID}}" name="name" value="{{.Name}}" required></div>
+          <div><label for="reihe-{{.ID}}">Reihenfolge</label><input type="number" id="reihe-{{.ID}}" name="reihe" value="{{.Reihe}}"></div>
+        </div>
+        <button>Speichern</button>
+      </form>
+      <form method="post" action="/verwalten/gruppe/{{.ID}}/loeschen" data-frage="Gruppe mit allen Kacheln löschen?">
+        <input type="hidden" name="token" value="{{$t}}"><button class="leise gefahr klein">Gruppe löschen</button>
+      </form>
+    </details>
+  </div>
   {{if .Kacheln}}
-  <table>
-    <tr><th>Kachel</th><th class="weg">Adresse</th><th>Zustand</th><th></th></tr>
+  <table class="kacheltabelle">
+    <thead><tr><th>Kachel</th><th class="weg">Adresse</th><th>Zustand</th><th></th></tr></thead>
+    <tbody>
     {{range .Kacheln}}
     <tr class="zeile">
       <td><a href="/verwalten/kachel/{{.ID}}">{{.Titel}}</a></td>
-      <td class="weg muted klein">{{.Adresse}}</td>
-      <td>{{if not .Pruefen}}<span class="pille">ohne Prüfung</span>{{else if not .Geprueft}}<span class="pille">wartet</span>{{else if .OK}}<span class="pille gut">{{.MS}} ms</span>{{else}}<span class="pille schlecht">{{.Meldung}}</span>{{end}}</td>
-      <td style="text-align:right">
+      <td class="weg muted klein umbruch">{{.Adresse}}</td>
+      <td>{{if not .Pruefen}}<span class="muted klein">ohne Prüfung</span>{{else if not .Geprueft}}<span class="muted klein">wartet</span>{{else if .OK}}<span class="pille gut">{{.MS}} ms</span>{{else}}<span class="pille schlecht">{{.Meldung}}</span>{{end}}</td>
+      <td class="rechts">
         <form method="post" action="/verwalten/kachel/{{.ID}}/loeschen" class="inline" data-frage="Kachel löschen?">
-          <input type="hidden" name="token" value="{{$t}}"><button class="gefahr klein">Löschen</button>
+          <input type="hidden" name="token" value="{{$t}}"><button class="leise gefahr klein" aria-label="{{.Titel}} löschen">Löschen</button>
         </form>
       </td>
     </tr>
     {{end}}
+    </tbody>
   </table>
+  {{else}}<p class="muted klein">Noch keine Kacheln in dieser Gruppe.</p>{{end}}
   {{end}}
-  <form method="post" action="/verwalten/gruppe/{{.ID}}/loeschen" class="inline" data-frage="Gruppe mit allen Kacheln löschen?" style="display:block;margin-top:6px">
-    <input type="hidden" name="token" value="{{$t}}"><button class="gefahr klein">Gruppe löschen</button>
-  </form>
-  {{end}}
-  <form method="post" action="/verwalten/gruppe" class="leiste" style="margin-top:14px">
+  <form method="post" action="/verwalten/gruppe" class="anlegen">
     <input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="board" value="{{.ID}}">
-    <input type="text" name="name" placeholder="Neue Gruppe" style="max-width:220px">
+    <input type="text" name="name" placeholder="Neue Gruppe" aria-label="Name der neuen Gruppe" required>
     <button>Gruppe anlegen</button>
   </form>
-</div>
+</section>
+{{else}}<div class="leer board"><strong>Noch kein Board</strong>Ein Board fasst Gruppen von Kacheln zusammen. Lege unten das erste an.</div>
 {{end}}
-<form method="post" action="/verwalten/board" class="karte leiste">
-  <input type="hidden" name="token" value="{{$t}}">
-  <input type="text" name="name" placeholder="Neues Board" style="max-width:260px">
-  <button class="primaer">Board anlegen</button>
-</form>
+<section class="karte schmal">
+  <h2>Neues Board</h2>
+  <form method="post" action="/verwalten/board" class="anlegen">
+    <input type="hidden" name="token" value="{{$t}}">
+    <input type="text" name="name" placeholder="Name" aria-label="Name des neuen Boards" required>
+    <button class="primaer">Board anlegen</button>
+  </form>
+</section>
 {{end}}
 {{define "skripte"}}<script src="/statisch/verwalten.js" defer></script>{{end}}

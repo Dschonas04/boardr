@@ -1,5 +1,12 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Baukasten 0.14.0: gemeinsames Designsystem. Labels sind normaler Text mit einem kleinen farbigen Zeichen davor, Meldungen neutral mit Strich links. Keine bunte Schrift mehr.
+- Verwalten: Reiter für Boards, Widgets und Homarr. Je Board eine Karte, Name, Reihenfolge und Sichtbarkeit stehen unter „Bearbeiten“.
+- Kachel und Widget: Felder nach Themen geordnet, Hilfetexte unter dem Feld.
+- Fehler behoben: Auf der Board-Seite waren die Symbole der Seitenleiste zu groß.
+
 ## 0.1.0
 
 - Aussehen wie Nexora: warmes Hellgrau, helle Seitenleiste, runde Ecken. Schwarz bleibt der Akzent, die Linien-Symbole bleiben. Grauweiß, Reinweiß und Dunkel sind wieder wählbar.

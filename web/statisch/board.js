@@ -143,7 +143,7 @@
       document.querySelectorAll("[data-widget]").forEach((el) => {
         const s = w[el.dataset.widget];
         if (!s || (!s.fehler && !s.werte?.length)) return;
-        el.querySelector("dl").replaceChildren(...(s.fehler ? [element("dd", s.fehler, "w-fehler")] : s.werte.map((v) => {
+        el.querySelector("dl").replaceChildren(...(s.fehler ? [element("dd", s.fehler, "w-fehler schlecht")] : s.werte.map((v) => {
           const zeile = document.createElement("div");
           zeile.append(element("dt", v.name), element("dd", v.wert));
           return zeile;

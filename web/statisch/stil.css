@@ -1,3 +1,38 @@
 /* Boardr: nur was über das gemeinsame Aussehen (basis.css im Baukasten) hinausgeht. */
-.schmal { max-width: 640px; }
-.knopfzeile { margin: 16px 0 0; }
+.schmal { max-width: 560px; }
+.knopfzeile { margin-top: var(--a5); }
+.rechts { text-align: right; }
+.feld-reihe { row-gap: 0; }
+.umbruch { overflow-wrap: anywhere; }
+td .pille { white-space: normal; }
+
+/* Verwalten: je Board eine Karte, Bearbeiten klappt unter dem Kopf auf */
+.board { margin-bottom: var(--a4); }
+.board > .leiste { margin-bottom: var(--a2); }
+.board h2, .board h3 { margin: 0; }
+.sicht { margin-right: auto; }
+.gruppenkopf { margin-top: var(--a5); }
+.gruppenkopf h3 { margin-right: auto; }
+.bearbeiten summary { list-style: none; }
+.bearbeiten summary::-webkit-details-marker { display: none; }
+.bearbeiten[open] {
+  flex: 1 0 100%; padding: var(--a3) var(--a4) var(--a4);
+  background: var(--flaeche2); border: 1px solid var(--rand); border-radius: var(--radius2);
+}
+.bearbeiten form { max-width: 560px; margin-top: var(--a3); }
+.bearbeiten form button:not(.leise) { margin-top: var(--a3); }
+.bearbeiten form button.leise { margin-left: calc(-1 * var(--a2)); }
+.anlegen { display: flex; gap: var(--a2); max-width: 420px; }
+.board > .anlegen { margin-top: var(--a5); }
+.anlegen input { flex: 1; min-width: 0; }
+@media (min-width: 701px) {
+  .kacheltabelle { table-layout: fixed; }
+  .kacheltabelle th:nth-child(3) { width: 26%; }
+  .kacheltabelle th:last-child { width: 110px; }
+}
+.widgetseite { align-items: start; }
+@media (max-width: 700px) {
+  .kacheltabelle, .widgettabelle { display: table; }
+  .board > .leiste h2 { margin-right: auto; }
+  .sicht { order: 1; flex: 1 0 100%; }
+}

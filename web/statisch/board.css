@@ -1,38 +1,38 @@
-.gruppe h2 { margin: 20px 0 8px; }
-.kacheln { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+.gruppe h2 { margin: var(--a5) 0 var(--a2); }
+.kacheln { display: grid; gap: var(--a2); grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
 .kachel {
-  display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 30px 8px 10px; position: relative;
-  background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); box-shadow: var(--schatten);
-  text-decoration: none;
+  display: flex; align-items: center; gap: var(--a3); min-height: 70px; padding: var(--a2) var(--a3);
+  background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); color: var(--text);
+  transition: background var(--dauer) var(--kurve), border-color var(--dauer) var(--kurve);
 }
-.kachel:hover { border-color: var(--rand2); background: var(--flaeche2); }
-.symbol {
-  flex: 0 0 44px; height: 44px; border-radius: var(--radius2); display: grid; place-items: center;
-  background: var(--hover); font-weight: 700; font-size: 17px; overflow: hidden;
+.kachel:hover { border-color: var(--rand2); background: var(--hover); text-decoration: none; }
+.bild {
+  flex: 0 0 40px; height: 40px; border-radius: var(--radius2); display: grid; place-items: center;
+  background: var(--hover); font-weight: 600; font-size: var(--t-l); overflow: hidden;
 }
-.symbol img { width: 30px; height: 30px; object-fit: contain; }
-.text { min-width: 0; display: flex; flex-direction: column; }
-.titel { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.unter, .messung { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.messung { font-size: 11px; font-variant-numeric: tabular-nums; }
-.punkt { position: absolute; top: 12px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--rand2); }
-.punkt.gut { background: var(--gut); }
-.punkt.schlecht { background: var(--schlecht); box-shadow: 0 0 0 3px color-mix(in srgb, var(--schlecht) 25%, transparent); }
-.kachel[hidden], .gruppe[hidden] { display: none; }
+.kachel:hover .bild { background: var(--auswahl); }
+.bild img { width: 28px; height: 28px; object-fit: contain; }
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.titel { font-weight: 600; }
+.titel, .unter, .messung { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unter, .stand { font-size: var(--t-s); color: var(--muted); }
+.stand { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.punkt { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--zeichen, var(--rand2)); }
 input.suche { width: auto; flex: 0 1 280px; }
-.suchziele { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.suchziele { display: flex; flex-wrap: wrap; gap: var(--a2); margin-top: var(--a5); }
 
-.widgets { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
-.widget { padding: 14px 16px; background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); box-shadow: var(--schatten); }
-.widget h2 { margin: 0 0 8px; font-size: 13px; }
+.widgets { display: grid; gap: var(--a3); grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); }
+.widget { padding: var(--a3) var(--a4); background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); }
+.widget h2 { margin: 0 0 var(--a2); font-size: var(--t-b); }
 .widget dl { margin: 0; }
-.widget dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.widget dl > div { display: flex; justify-content: space-between; gap: var(--a3); padding: 2px 0; }
 .widget dt { color: var(--muted); }
 .widget dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.widget .w-fehler { color: var(--schlecht); text-align: left; }
+.widget dl > dd { text-align: left; }
+.widget .w-fehler::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; background: var(--zeichen); }
 
 .gruppe.ohne:not(:has(.kachel)) { display: none; }
-.ordnen-hilfe { color: var(--muted); font-size: 12px; }
+.ordnen-hilfe { color: var(--muted); font-size: var(--t-s); }
 .ordnet .gruppe.ohne { display: block; }
 .ordnet #gruppen .kacheln { min-height: 78px; border-radius: var(--radius); outline: 1px dashed var(--rand2); outline-offset: 4px; }
 .ordnet #gruppen .kachel { cursor: grab; }
