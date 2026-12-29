@@ -37,7 +37,7 @@ var WidgetArten = []struct{ Art, Name, Hilfe string }{
 	{"pihole", "Pi-hole 6", "Adresse des Pi-hole; Geheimnis: App-Passwort"},
 	{"homeassistant", "Home Assistant", "Adresse; Abfrage: Entitäten mit Komma; Geheimnis: Token"},
 	{"wetter", "Wetter", "Abfrage: Breite,Länge (geht an open-meteo.com)"},
-	{"kalender", "Kalender", "Adresse einer ICS-Datei, einzelne Termine (keine Serien)"},
+	{"kalender", "Kalender", "Adresse einer ICS-Datei, auch mit Serienterminen"},
 }
 
 func widgetArt(art string) bool {

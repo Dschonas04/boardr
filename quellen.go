@@ -289,7 +289,26 @@ func vonWetter(ctx context.Context, w Widget) ([]Wert, error) {
 	return raus, nil
 }
 
-// termine: die nächsten fünf einzelnen Termine einer ICS-Datei.
+// icsZeit liest einen Zeitpunkt samt TZID; acht Stellen sind ein ganzer Tag.
+func icsZeit(mehr, wert string) (w time.Time, ganzerTag, ok bool) {
+	ort, muster := time.Local, "20060102T150405"
+	for _, p := range strings.Split(mehr, ";") {
+		if id, da := strings.CutPrefix(p, "TZID="); da {
+			if o, err := time.LoadLocation(strings.Trim(id, `"`)); err == nil {
+				ort = o
+			}
+		}
+	}
+	if strings.HasSuffix(wert, "Z") {
+		ort, muster = time.UTC, "20060102T150405Z"
+	} else if len(wert) == 8 {
+		muster, ganzerTag = "20060102", true
+	}
+	w, err := time.ParseInLocation(muster, wert, ort)
+	return w, ganzerTag, err == nil
+}
+
+// termine: die nächsten fünf Termine einer ICS-Datei, Serien eingeschlossen.
 func termine(ics string, jetzt time.Time) []Wert {
 	ics = strings.ReplaceAll(ics, "\r\n", "\n")
 	ics = strings.NewReplacer("\n ", "", "\n\t", "").Replace(ics)
@@ -297,8 +316,14 @@ func termine(ics string, jetzt time.Time) []Wert {
 		wann      time.Time
 		ganzerTag bool
 		was       string
+		kennung   string
+		regel     string
+		ohne      []int64 // ausgelassene Wiederholungen
+		ersetzt   int64   // verschobene Wiederholung einer Serie
+		abgesagt  bool
 	}
-	var l []termin
+	var alle []termin
+	ersetzt := map[string][]int64{}
 	var t termin
 	drin, gueltig := false, false
 	for _, z := range strings.Split(ics, "\n") {
@@ -308,34 +333,54 @@ func termine(ics string, jetzt time.Time) []Wert {
 		case z == "BEGIN:VEVENT":
 			drin, gueltig, t = true, false, termin{}
 		case z == "END:VEVENT":
-			if drin && gueltig {
-				ende := t.wann
-				if t.ganzerTag {
-					ende = ende.AddDate(0, 0, 1)
-				}
-				if ende.After(jetzt) {
-					l = append(l, t)
-				}
+			if drin && t.ersetzt != 0 {
+				ersetzt[t.kennung] = append(ersetzt[t.kennung], t.ersetzt)
+			}
+			if drin && gueltig && !t.abgesagt {
+				alle = append(alle, t)
 			}
 			drin = false
-		case drin && name == "SUMMARY":
+		case !drin:
+		case name == "SUMMARY":
 			t.was = strings.NewReplacer(`\,`, ",", `\;`, ";", `\n`, " ", `\\`, `\`).Replace(wert)
-		case drin && name == "DTSTART":
-			ort, muster := time.Local, "20060102T150405"
-			for _, p := range strings.Split(mehr, ";") {
-				if id, ok := strings.CutPrefix(p, "TZID="); ok {
-					if o, err := time.LoadLocation(strings.Trim(id, `"`)); err == nil {
-						ort = o
-					}
+		case name == "UID":
+			t.kennung = wert
+		case name == "RRULE":
+			t.regel = wert
+		case name == "STATUS":
+			t.abgesagt = wert == "CANCELLED"
+		case name == "EXDATE":
+			for _, e := range strings.Split(wert, ",") {
+				if w, _, ok := icsZeit(mehr, e); ok {
+					t.ohne = append(t.ohne, w.Unix())
 				}
 			}
-			if strings.HasSuffix(wert, "Z") {
-				ort, muster = time.UTC, "20060102T150405Z"
-			} else if len(wert) == 8 {
-				muster, t.ganzerTag = "20060102", true
+		case name == "RECURRENCE-ID":
+			if w, _, ok := icsZeit(mehr, wert); ok {
+				t.ersetzt = w.Unix()
 			}
-			if w, err := time.ParseInLocation(muster, wert, ort); err == nil {
-				t.wann, gueltig = w, true
+		case name == "DTSTART":
+			if w, tag, ok := icsZeit(mehr, wert); ok {
+				t.wann, t.ganzerTag, gueltig = w, tag, true
+			}
+		}
+	}
+	var l []termin
+	for _, t := range alle {
+		ab := jetzt
+		if t.ganzerTag {
+			ab = ab.AddDate(0, 0, -1)
+		}
+		zeiten := []time.Time{t.wann}
+		if t.regel != "" && t.ersetzt == 0 {
+			if s, ok := serie(t.wann, t.regel, append(t.ohne, ersetzt[t.kennung]...), ab, 5); ok {
+				zeiten = s
+			}
+		}
+		for _, w := range zeiten {
+			if w.After(ab) {
+				t.wann = w
+				l = append(l, t)
 			}
 		}
 	}

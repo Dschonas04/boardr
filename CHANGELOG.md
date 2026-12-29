@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Kalender-Widget zeigt Serientermine, samt Ausnahmen, verschobenen und abgesagten Wiederholungen.
 - Baukasten 0.14.1: gemeinsames Designsystem. Labels sind normaler Text mit einem kleinen farbigen Zeichen davor, Meldungen neutral mit Strich links. Keine bunte Schrift mehr.
 - Verwalten: Reiter für Boards, Widgets und Homarr. Je Board eine Karte, Name, Reihenfolge und Sichtbarkeit stehen unter „Bearbeiten“.
 - Kachel und Widget: Felder nach Themen geordnet, Hilfetexte unter dem Feld.

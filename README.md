@@ -55,7 +55,7 @@ Client. Admins sehen alle Boards.
 
 ## Grenzen
 
-* Kalender zeigen einzelne Termine, keine Serien.
+* Kalender rechnen Serien mit FREQ, INTERVAL, COUNT, UNTIL, BYDAY und BYMONTHDAY aus. Bei selteneren Regeln (etwa BYSETPOS) steht nur der erste Termin.
 * Ping geht über IPv4 und braucht `net.ipv4.ping_group_range` (in Docker gesetzt).
 * Symbole brauchen https, hochgeladene Homarr-Bilder werden zum Buchstaben.
 
